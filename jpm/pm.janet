@@ -349,6 +349,7 @@
   []
   (def to-update (os/dir (find-manifest-dir)))
   (var updated-count 0)
+  (def failed @[])
   (each p to-update
     (def bundle-data (parse (slurp (string (find-manifest-dir) "/" p))))
     (def new-bundle (merge-into @{} bundle-data))
@@ -358,9 +359,14 @@
         (bundle-install new-bundle true true true)
         (++ updated-count))
       ([err f]
+       (array/push failed (or (get bundle-data :url)
+                              (get bundle-data :repo) p))
        (debug/stacktrace f err (string "unable to update dependency " p ": ")))))
   (print "updated " updated-count " of " (length to-update) " installed packages")
   (unless (= updated-count (length to-update))
+    (print "failed to update:")
+    (each name failed
+      (print "  " name))
     (error "could not update all installed packages")))
 
 (defn out-of-tree-config
